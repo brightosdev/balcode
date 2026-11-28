@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101d30">
+<title>BAL Barcode Scanner</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:20px;
+  background:#101d30;
+  color:white;
+  font-family:Arial,sans-serif;
+}
+header{
+  text-align:center;
+  padding:18px;
+}
+h1{margin:0;color:#ed963e}
+header p{color:#aab8ca}
+main{
+  max-width:500px;
+  margin:auto;
+}
+.panel{
+  background:#192b43;
+  padding:18px;
+  border-radius:18px;
+  margin-bottom:16px;
+}
+#reader{
+  overflow:hidden;
+  border-radius:12px;
+  background:#0c1727;
+}
+button{
+  border:0;
+  border-radius:12px;
+  padding:13px;
+  background:#ed963e;
+  color:#101d30;
+  font-weight:bold;
+  font-size:15px;
+  width:100%;
+  margin-top:10px;
+}
+.result{
+  font-size:20px;
+  overflow-wrap:anywhere;
+  color:#ed963e;
+  font-weight:bold;
+}
+.small{color:#aab8ca;font-size:13px}
+li{padding:8px;border-bottom:1px solid #34465c}
+</style>
+</head>
+
+<body>
+<header>
+  <h1>BAL Scanner</h1>
+  <p>Barcode & QR Code Reader</p>
+</header>
+
+<main>
+  <div class="panel">
+    <h3>Camera scanner</h3>
+    <div id="reader"></div>
+    <button onclick="startScanner()">Start scanning</button>
+    <button onclick="stopScanner()" style="background:#34465c;color:white">
+      Stop camera
+    </button>
+    <p class="small">Allow camera access when prompted.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Scan result</h3>
+    <div id="result" class="result">Waiting for barcode...</div>
+    <p id="format" class="small"></p>
+    <button onclick="copyResult()">Copy result</button>
+  </div>
+
+  <div class="panel">
+    <h3>Scan history</h3>
+    <ul id="history"></ul>
+    <button onclick="clearHistory()" style="background:#34465c;color:white">
+      Clear history
+    </button>
+  </div>
+</main>
+
+<script>
+let scanner;
+let currentResult = "";
+let historyItems = [];
+let running = false;
+
+function startScanner(){
+  if(running) return;
+
+  scanner = new Html5Qrcode("reader");
+
+  scanner.start(
+    {facingMode:"environment"},
+    {
+      fps:10,
+      qrbox:{width:250,height:150},
+      formatsToSupport:[
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ]
+    },
+    (decodedText,decodedResult)=>{
+      currentResult=decodedText;
+
+      document.getElementById("result").textContent=decodedText;
+      document.getElementById("format").textContent=
+        "Format: "+decodedResult.result.format.formatName;
+
+      if(!historyItems.includes(decodedText)){
+        historyItems.unshift(decodedText);
+        updateHistory();
+      }
+    },
+    ()=>{}
+  ).then(()=>{
+    running=true;
+  }).catch(error=>{
+    alert("Camera error: "+error);
+  });
+}
+
+function stopScanner(){
+  if(scanner && running){
+    scanner.stop().then(()=>{
+      running=false;
+    }).catch(console.error);
+  }
+}
+
+function copyResult(){
+  if(!currentResult)return alert("Nothing to copy!");
+  navigator.clipboard.writeText(currentResult)
+    .then(()=>alert("Copied!"))
+    .catch(()=>alert("Copy unavailable."));
+}
+
+function updateHistory(){
+  document.getElementById("history").innerHTML="";
+  historyItems.forEach(item=>{
+    let li=document.createElement("li");
+    li.textContent=item;
+    document.getElementById("history").appendChild(li);
+  });
+}
+
+function clearHistory(){
+  historyItems=[];
+  updateHistory();
+}
+</script>
+</body>
+</html>
